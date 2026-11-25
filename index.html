@@ -41,7 +41,7 @@ h2.t{font-size:22px;margin:26px 0 4px}
 .back{background:none;border:0;font-size:26px;color:var(--ink);cursor:pointer;padding:4px 8px 4px 0}
 .bar h1{font-size:26px;color:var(--c)}
 input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
-textarea{min-height:110px;resize:vertical}
+textarea{min-height:150px;resize:vertical;overflow:hidden}
 input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--c,var(--night2));outline-offset:1px}
 label{display:block;font-weight:600;margin:16px 0 6px;font-size:15px}
 .fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--c);color:#fff;border:0;border-radius:30px;padding:15px 24px;font:600 16px Figtree,sans-serif;box-shadow:0 6px 18px rgba(20,22,60,.35);cursor:pointer}
@@ -93,12 +93,12 @@ function render(){
  }else if(view.n==='list'){
   var rs=sorted(view.t).filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q.toLowerCase())>-1});
   h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'home\')">‹</button><h1>'+T.label+'</h1></div>';
-  h+='<input type="search" id="q" placeholder="Buscar por palavra-chave" value="'+esc(q)+'" oninput="q=this.value;list()">';
+  h+='<input type="search" id="q" placeholder="Buscar por palavra-chave" value="'+esc(q)+'" oninput="q=this.value;renderList()">';
   h+='<div id="res"></div><button class="fab" onclick="go(\'form\',\''+view.t+'\')">+ Novo registro</button></div>';
  }else if(view.n==='form'){
   var r=view.id?db[view.t].filter(function(x){return x.id===view.id})[0]:{data:today()};
   h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'list\',\''+view.t+'\')">‹</button><h1>'+(view.id?'Editar':'Novo')+' registro</h1></div>';
-  T.fields.forEach(function(f){h+='<label for="f_'+f[0]+'">'+f[1]+'</label>'+(f[2]==='area'?'<textarea id="f_'+f[0]+'">'+esc(r[f[0]])+'</textarea>':'<input id="f_'+f[0]+'" type="'+f[2]+'" value="'+esc(r[f[0]])+'">')});
+  T.fields.forEach(function(f){h+='<label for="f_'+f[0]+'">'+f[1]+'</label>'+(f[2]==='area'?'<textarea id="f_'+f[0]+'" oninput="grow(this)">'+esc(r[f[0]])+'</textarea>':'<input id="f_'+f[0]+'" type="'+f[2]+'" value="'+esc(r[f[0]])+'">')});
   h+='<button class="btn" onclick="saveRec()">Salvar registro</button></div>';
  }else if(view.n==='view'){
   var r2=db[view.t].filter(function(x){return x.id===view.id})[0];
@@ -107,10 +107,13 @@ function render(){
   T.fields.forEach(function(f){if(r2[f[0]])h+='<div class="field"><h3>'+f[1]+'</h3><p>'+esc(f[2]==='date'?fmt(r2[f[0]]):r2[f[0]])+'</p></div>'});
   h+='<button class="btn" onclick="share()">Compartilhar</button><button class="btn alt" onclick="go(\'form\',\''+view.t+'\','+r2.id+')">Editar</button><button class="btn del" onclick="del()">Excluir</button></div>';
  }
- a.innerHTML=h;if(view.n==='list')list();
+ a.innerHTML=h;if(view.n==='list')renderList();Array.prototype.forEach.call(a.querySelectorAll('textarea'),grow);
 }
 function card(t,r){var T=TYPES[t];return '<button class="rec" style="--c:'+T.c+'" onclick="go(\'view\',\''+t+'\','+r.id+')"><span class="d">'+T.label+' · '+fmt(r.data)+'</span><b>'+esc(T.title(r))+'</b><p>'+esc(r[T.sub])+'</p></button>'}
-function list(){var rs=sorted(view.t).filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q.toLowerCase())>-1});
+function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+4)+'px'}
+function norm(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function match(r){if(!q)return true;var T=TYPES[view.t];return norm(T.fields.map(function(f){return r[f[0]]}).join(' ')).indexOf(norm(q))>-1}
+function renderList(){var rs=sorted(view.t).filter(match);
  var h='';rs.forEach(function(r){h+=card(view.t,r)});
  if(!rs.length)h='<div class="empty">'+(q?'Nenhum registro encontrado para essa busca.':'Nenhum registro ainda. Toque em “Novo registro” para começar.')+'</div>';
  document.getElementById('res').innerHTML=h}
