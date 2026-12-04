@@ -15,7 +15,7 @@
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600&display=swap">
 <style>
-:root{--bg:#eef0f8;--surface:#fff;--ink:#1d2144;--muted:#6a6f92;--line:#dcdff0;--dev:#c88a1e;--cel:#2f8f83;--cul:#7b4fa3;--dis:#2f6fbf;--ora:#b8456b;--night:#242a5c;--night2:#3b3f86;
+:root{--bg:#eef0f8;--surface:#fff;--ink:#1d2144;--muted:#6a6f92;--line:#dcdff0;--dev:#c88a1e;--cel:#2f8f83;--cul:#7b4fa3;--dis:#2f6fbf;--ora:#b8456b;--bib:#8a5a2b;--night:#242a5c;--night2:#3b3f86;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12142b;--surface:#1c1f3d;--ink:#eceefb;--muted:#9a9fc6;--line:#2c3060;--night:#0d0f24;--night2:#2a2e66;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#12142b;--surface:#1c1f3d;--ink:#eceefb;--muted:#9a9fc6;--line:#2c3060;--night:#0d0f24;--night2:#2a2e66;color-scheme:dark}
@@ -52,6 +52,12 @@ label{display:block;font-weight:600;margin:16px 0 6px;font-size:15px}
 .field{margin-top:18px}.field h3{font-size:16px;color:var(--c);margin-bottom:4px}
 .field p{margin:0;white-space:pre-wrap}
 .tools{display:flex;gap:10px;margin-top:26px}.tools .btn{margin-top:0;font-size:14px;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;margin-top:12px}.grid button{padding:12px 0;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;font:600 16px Figtree,sans-serif;cursor:pointer}
+.row{display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}
+.v{margin:0;padding:7px 6px;border-radius:8px;font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.55;cursor:pointer}.v sup{font:600 12px Figtree,sans-serif;color:var(--muted);margin-right:5px}.v.s{outline:2px solid var(--bib);outline-offset:1px}
+.m0{background:#f6b8cf;color:#1d2144}.m1{background:#a8d0f7;color:#1d2144}.m2{background:#f7e27a;color:#1d2144}.m3{background:#f7bb82;color:#1d2144}.m4{background:#a9dfa4;color:#1d2144}.m0 sup,.m1 sup,.m2 sup,.m3 sup,.m4 sup{color:#4a4f78}
+.abar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;z-index:5}
+.dot{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer}.abar .cp{background:var(--bib);color:#fff;border:0;border-radius:20px;padding:10px 18px;font:600 15px Figtree,sans-serif;cursor:pointer}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--night);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px}
 </style>
 </head>
@@ -77,14 +83,15 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function fmt(d){if(!d)return'Sem data';var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2400)}
-function go(n,t,id){view={n:n,t:t,id:id};q='';render();window.scrollTo(0,0)}
+function go(n,t,id){view={n:n,t:t,id:id};q='';lastF=null;render();window.scrollTo(0,0)}
 function sorted(t){return db[t].slice().sort(function(a,b){return (b.data||'').localeCompare(a.data||'')||b.id-a.id})}
 function render(){
  var a=document.getElementById('app'),T=TYPES[view.t],h='';
+ if(view.n==='bible'||view.n==='chapters'||view.n==='reader'){rBible(a);return}
  if(view.n==='home'){
   h='<div class="hero"><h1>Holy Notes</h1><p>Guarde o que Deus falou com você.</p></div>';
   for(var k in TYPES){h+='<button class="sec" style="--c:'+TYPES[k].c+'" onclick="go(\'list\',\''+k+'\')"><span class="ic">'+TYPES[k].ic+'</span><span><b>'+TYPES[k].label+'</b><small>'+TYPES[k].desc+'</small></span><span class="n">'+db[k].length+'</span></button>'}
-  var all=[];for(var k2 in db)db[k2].forEach(function(r){all.push([k2,r])});
+  h+='<button class="sec" style="--c:var(--bib)" onclick="openBible()"><span class="ic">✝️</span><span><b>Bíblia</b><small>Leia, marque e copie versículos</small></span></button>';var all=[];for(var k2 in db)db[k2].forEach(function(r){all.push([k2,r])});
   all.sort(function(x,y){return (y[1].data||'').localeCompare(x[1].data||'')||y[1].id-x[1].id});
   h+='<h2 class="t">Últimos registros</h2>';
   if(!all.length)h+='<div class="empty">Nada por aqui ainda. Escolha uma seção e crie seu primeiro registro.</div>';
@@ -97,7 +104,7 @@ function render(){
   h+='<div id="res"></div><button class="fab" onclick="go(\'form\',\''+view.t+'\')">+ Novo registro</button></div>';
  }else if(view.n==='form'){
   var r=view.id?db[view.t].filter(function(x){return x.id===view.id})[0]:{data:today()};
-  h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'list\',\''+view.t+'\')">‹</button><h1>'+(view.id?'Editar':'Novo')+' registro</h1></div>';
+  h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'list\',\''+view.t+'\')">‹</button><h1>'+(view.id?'Editar':'Novo')+' registro</h1></div>'+(clip?clipBar():'');
   T.fields.forEach(function(f){h+='<label for="f_'+f[0]+'">'+f[1]+'</label>'+(f[2]==='area'?'<textarea id="f_'+f[0]+'" oninput="grow(this)">'+esc(r[f[0]])+'</textarea>':'<input id="f_'+f[0]+'" type="'+f[2]+'" value="'+esc(r[f[0]])+'">')});
   h+='<button class="btn" onclick="saveRec()">Salvar registro</button></div>';
  }else if(view.n==='view'){
@@ -130,8 +137,52 @@ function box(s){var o=document.createElement('div');o.style.cssText='position:fi
  document.body.appendChild(o);
  document.getElementById('cl').onclick=function(){o.remove()};
  document.getElementById('cp').onclick=function(){var t=document.getElementById('sh');t.select();try{document.execCommand('copy');toast('Texto copiado')}catch(e){toast('Selecione o texto e copie.')}}}
-function backup(){try{var b=new Blob([JSON.stringify(db)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='momentos-com-deus-backup.json';a.click();toast('Backup gerado')}catch(e){toast('Não foi possível gerar o backup.')}}
-function restore(i){var f=i.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);for(var k in db)db[k]=o[k]||[];save();toast('Backup restaurado');render()}catch(e){toast('Arquivo de backup inválido.')}};rd.readAsText(f)}
+function backup(){try{var b=new Blob([JSON.stringify(Object.assign({},db,{marks:marks}))],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='momentos-com-deus-backup.json';a.click();toast('Backup gerado')}catch(e){toast('Não foi possível gerar o backup.')}}
+function restore(i){var f=i.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var o=JSON.parse(rd.result);for(var k in db)db[k]=o[k]||[];if(o.marks&&typeof o.marks==='object'){marks=o.marks;saveMarks()}save();toast('Backup restaurado');render()}catch(e){toast('Arquivo de backup inválido.')}};rd.readAsText(f)}
+var BN=['Gênesis','Êxodo','Levítico','Números','Deuteronômio','Josué','Juízes','Rute','1 Samuel','2 Samuel','1 Reis','2 Reis','1 Crônicas','2 Crônicas','Esdras','Neemias','Ester','Jó','Salmos','Provérbios','Eclesiastes','Cantares','Isaías','Jeremias','Lamentações','Ezequiel','Daniel','Oseias','Joel','Amós','Obadias','Jonas','Miqueias','Naum','Habacuque','Sofonias','Ageu','Zacarias','Malaquias','Mateus','Marcos','Lucas','João','Atos','Romanos','1 Coríntios','2 Coríntios','Gálatas','Efésios','Filipenses','Colossenses','1 Tessalonicenses','2 Tessalonicenses','1 Timóteo','2 Timóteo','Tito','Filemom','Hebreus','Tiago','1 Pedro','2 Pedro','1 João','2 João','3 João','Judas','Apocalipse'];
+var COL=['#f6b8cf','#a8d0f7','#f7e27a','#f7bb82','#a9dfa4'],CN=['rosa','azul','amarelo','laranja','verde'];
+var BIBLE=null,BERR='',IDX=null,marks={},clip=null,sel=[],lastF=null,MK='holy-notes:marks:v1',CK='holy-notes:clip:v1';
+function saveMarks(){try{localStorage.setItem(MK,JSON.stringify(marks))}catch(e){}}
+function conv(d){var bs=Array.isArray(d)?d:(d&&d.books)||null;if(!bs)return null;return bs.map(function(b){var ch=b.chapters||[];return{chapters:ch.map(function(c){if(Array.isArray(c))return c.map(function(v){return typeof v==='string'?v:(v&&(v.text||v.texto))||''});return Object.keys(c||{}).map(function(k){return c[k]})})}})}
+function openBible(){view={n:'bible'};q='';render();window.scrollTo(0,0);if(!BIBLE&&!BERR)loadBible()}
+function loadBible(){fetch('biblia.json').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t.charCodeAt(0)===65279)t=t.slice(1);var b=conv(JSON.parse(t));if(!b||b.length<66)throw 0;BIBLE=b;IDX=null;render()}).catch(function(){BERR='1';render()})}
+function openChap(i){view={n:'chapters',b:i};q='';render();window.scrollTo(0,0)}
+function openRead(b,c){view={n:'reader',b:b,c:c};sel=[];render();window.scrollTo(0,0)}
+function rBible(a){var h='<div style="--c:var(--bib)">',b=view.b,c=view.c;
+ var back=function(f,t){return '<div class="bar"><button class="back" aria-label="Voltar" onclick="'+f+'">‹</button><h1>'+t+'</h1></div>'};
+ if(!BIBLE){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<div class="empty">'+(BERR?'Não encontrei o arquivo biblia.json. Coloque-o na mesma pasta do index.html.':'Carregando a Bíblia…')+'</div></div>';return}
+ if(view.n==='bible'){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<input type="search" id="bq" placeholder="Buscar livro ou palavra" value="'+esc(q)+'" oninput="q=this.value;bSearch()"><div id="bres"></div><p style="color:var(--muted);font-size:13px;margin:22px 0 0">As Escrituras em português são da JFAAL, Copyright © Marcos Cristiano Alves Ferreira. Setembro de 2024. Licença Creative Commons Atribuição 3.0 Brasil (creativecommons.org/licenses/by/3.0/br). Formato adaptado para este app.</p></div>';bSearch();return}
+ if(view.n==='chapters'){h+=back('openBible()',BN[b])+'<p style="color:var(--muted);margin:6px 0 0">Escolha o capítulo</p><div class="grid">';for(var i=0;i<BIBLE[b].chapters.length;i++)h+='<button onclick="openRead('+b+','+i+')">'+(i+1)+'</button>';a.innerHTML=h+'</div></div>';return}
+ var vs=BIBLE[b].chapters[c],nb=b,nc=c+1,pb=b,pc=c-1;
+ if(nc>=BIBLE[b].chapters.length){nb=b+1;nc=0}
+ if(pc<0){pb=b-1;pc=pb>=0?BIBLE[pb].chapters.length-1:0}
+ h+=back('openChap('+b+')',BN[b]+' '+(c+1));
+ vs.forEach(function(t,i){var n=i+1,m=marks[b+':'+c+':'+n];h+='<p class="v'+(m!=null?' m'+m:'')+'" id="v'+n+'" onclick="toggleSel('+n+')"><sup>'+n+'</sup>'+esc(t)+'</p>'});
+ h+='<div class="tools">'+(pb>=0?'<button class="btn alt" onclick="openRead('+pb+','+pc+')">‹ Anterior</button>':'')+(nb<BIBLE.length?'<button class="btn alt" onclick="openRead('+nb+','+nc+')">Próximo ›</button>':'')+'</div></div><div id="ab"></div>';
+ a.innerHTML=h;abar()}
+function bSearch(){var r=document.getElementById('bres');if(!r)return;var nq=norm(q).trim(),h='';
+ BN.forEach(function(n,i){if(!BIBLE[i])return;if(nq&&norm(n).indexOf(nq)<0)return;if(!nq&&(i===0||i===39))h+='<h2 class="t" style="font-size:18px">'+(i?'Novo':'Antigo')+' Testamento</h2>';h+='<button class="row" onclick="openChap('+i+')">'+n+'</button>'});
+ if(nq.length>=3){if(!IDX){IDX=[];BIBLE.forEach(function(bk,i){bk.chapters.forEach(function(ch,j){ch.forEach(function(t,k){IDX.push([i,j,k,norm(t)])})})})}
+  var cnt=0,vh='';for(var x=0;x<IDX.length&&cnt<40;x++){if(IDX[x][3].indexOf(nq)>-1){cnt++;var e=IDX[x];vh+='<button class="row" onclick="openRead('+e[0]+','+e[1]+')"><b style="color:var(--bib)">'+BN[e[0]]+' '+(e[1]+1)+':'+(e[2]+1)+'</b><br><span style="font-size:14px;color:var(--muted)">'+esc(BIBLE[e[0]].chapters[e[1]][e[2]])+'</span></button>'}}
+  if(vh)h+='<h2 class="t" style="font-size:18px">Versículos'+(cnt>=40?' (primeiros 40)':'')+'</h2>'+vh}
+ r.innerHTML=h||'<div class="empty">Nada encontrado.</div>'}
+function abar(){var e=document.getElementById('ab');if(!e)return;if(!sel.length){e.innerHTML='';return}
+ var h='<div class="abar">';COL.forEach(function(c,i){h+='<button class="dot" aria-label="Marcar '+CN[i]+'" style="background:'+c+'" onclick="mark('+i+')"></button>'});
+ e.innerHTML=h+'<button class="btn alt" style="width:auto;margin:0;padding:8px 12px;font-size:14px" onclick="mark(-1)">Limpar</button><button class="cp" onclick="copyV()">Copiar ('+sel.length+')</button></div>'}
+function toggleSel(n){var i=sel.indexOf(n);if(i<0)sel.push(n);else sel.splice(i,1);document.getElementById('v'+n).classList.toggle('s');abar()}
+function mark(ci){sel.forEach(function(n){var k=view.b+':'+view.c+':'+n;if(ci<0)delete marks[k];else marks[k]=ci;document.getElementById('v'+n).className='v'+(marks[k]!=null?' m'+marks[k]:'')});saveMarks();sel=[];abar()}
+function rng(){var s=sel.slice().sort(function(a,b){return a-b}),o=[],i=0;while(i<s.length){var j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;o.push(j>i?s[i]+'-'+s[j]:''+s[i]);i=j+1}return o.join(',')}
+function fb(t){var x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove()}
+function copyV(){var s=sel.slice().sort(function(a,b){return a-b}),vs=BIBLE[view.b].chapters[view.c],txt=s.map(function(n){return(s.length>1?n+' ':'')+vs[n-1]}).join(' '),ref=BN[view.b]+' '+(view.c+1)+':'+rng();
+ clip={ref:ref,text:txt,full:'“'+txt+'” — '+ref};try{localStorage.setItem(CK,JSON.stringify(clip))}catch(e){}
+ var done=function(){toast('Versículo copiado. Agora é só inserir nos seus registros.')};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(clip.full).then(done).catch(function(){fb(clip.full);done()})}else{fb(clip.full);done()}
+ s.forEach(function(n){document.getElementById('v'+n).classList.remove('s')});sel=[];abar()}
+function clipBar(){return '<div class="rec" style="--c:var(--bib);cursor:default;margin-top:14px"><span class="d">Versículo copiado · '+esc(clip.ref)+'</span><p style="-webkit-line-clamp:3">'+esc(clip.text)+'</p><button class="btn" style="margin-top:10px;padding:11px" onclick="insClip()">Inserir no campo selecionado</button></div>'}
+function insClip(){var el=lastF&&document.getElementById(lastF);if(!el||typeof el.selectionStart!=='number'){toast('Toque primeiro no campo de texto onde quer inserir.');return}
+ var s=el.selectionStart,e=el.selectionEnd,v=el.value,pre=(s>0&&v.charAt(s-1)>' ')?' ':'';el.value=v.slice(0,s)+pre+clip.full+v.slice(e);var p=s+pre.length+clip.full.length;try{el.setSelectionRange(p,p)}catch(x){}if(el.tagName==='TEXTAREA')grow(el);toast('Versículo inserido')}
+(function(){try{marks=JSON.parse(localStorage.getItem(MK)||'{}')||{};clip=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}})();
+document.addEventListener('focusin',function(e){var i=e.target&&e.target.id;if(i&&i.indexOf('f_')===0)lastF=i});
 load();render();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>

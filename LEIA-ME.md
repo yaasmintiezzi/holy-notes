@@ -17,3 +17,9 @@ Os registros ficam salvos no próprio celular. Use "Salvar backup" na tela inici
 
 ## Play Store
 Abra pwabuilder.com, cole o endereço acima, gere o pacote Android e envie no Google Play Console.
+
+## Bíblia (menu dentro do app)
+O app lê o arquivo `biblia.json`, que deve ficar na mesma pasta do `index.html`.
+Formato: lista de 66 livros, na ordem da Bíblia (Gênesis a Apocalipse), cada um com
+`chapters` (lista de capítulos, cada capítulo é uma lista de versículos em texto).
+Use somente uma versão de domínio público ou de licença livre. Sem esse arquivo, o menu Bíblia mostra um aviso.
