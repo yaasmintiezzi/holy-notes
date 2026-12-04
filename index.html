@@ -89,7 +89,7 @@ function go(n,t,id){view={n:n,t:t,id:id};q='';lastF=null;render();window.scrollT
 function sorted(t){return db[t].slice().sort(function(a,b){return (b.data||'').localeCompare(a.data||'')||b.id-a.id})}
 function render(){
  var a=document.getElementById('app'),T=TYPES[view.t],h='';
- if(view.n==='bible'||view.n==='chapters'||view.n==='reader'){rBible(a);return}
+ if(view.n==='bible'||view.n==='chapters'||view.n==='verses'||view.n==='reader'){rBible(a);return}
  if(view.n==='home'){
   h='<div class="hero"><h1>Holy Notes</h1><p>Guarde o que Deus falou com você.</p></div>';
   for(var k in TYPES){h+='<button class="sec" style="--c:'+TYPES[k].c+'" onclick="go(\'list\',\''+k+'\')"><span class="ic">'+TYPES[k].ic+'</span><span><b>'+TYPES[k].label+'</b><small>'+TYPES[k].desc+'</small></span><span class="n">'+db[k].length+'</span></button>'}
@@ -98,7 +98,7 @@ function render(){
   h+='<h2 class="t">Últimos registros</h2>';
   if(!all.length)h+='<div class="empty">Nada por aqui ainda. Escolha uma seção e crie seu primeiro registro.</div>';
   all.slice(0,4).forEach(function(p){h+=card(p[0],p[1])});
-  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)">';
+  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)"><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:26px">Holy Notes · versão 6</p>';
  }else if(view.n==='list'){
   var rs=sorted(view.t).filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q.toLowerCase())>-1});
   h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'home\')">‹</button><h1>'+T.label+'</h1></div>';
@@ -149,6 +149,7 @@ function conv(d){var bs=Array.isArray(d)?d:(d&&d.books)||null;if(!bs)return null
 function openBible(){view={n:'bible'};q='';render();window.scrollTo(0,0);if(!BIBLE&&!BERR)loadBible()}
 function loadBible(){fetch('biblia.json').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t.charCodeAt(0)===65279)t=t.slice(1);var b=conv(JSON.parse(t));if(!b||b.length<66)throw 0;BIBLE=b;IDX=null;render()}).catch(function(){BERR='1';render()})}
 function openChap(i){view={n:'chapters',b:i};q='';render();window.scrollTo(0,0)}
+function openVerses(b,c){view={n:'verses',b:b,c:c};q='';render();window.scrollTo(0,0)}
 function vNum(){var e=document.getElementById('vq');return e&&e.value?parseInt(e.value,10)||0:0}
 function flash(n){var t=document.getElementById('v'+n);if(!t)return false;t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit');return true}
 function openRead(b,c,v){view={n:'reader',b:b,c:c};sel=[];render();if(v>0&&flash(v))return;window.scrollTo(0,0);if(v>0)toast('Esse capítulo não tem o versículo '+v)}
@@ -157,7 +158,8 @@ function rBible(a){var h='<div style="--c:var(--bib)">',b=view.b,c=view.c;
  var back=function(f,t){return '<div class="bar"><button class="back" aria-label="Voltar" onclick="'+f+'">‹</button><h1>'+t+'</h1></div>'};
  if(!BIBLE){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<div class="empty">'+(BERR?'Não encontrei o arquivo biblia.json. Coloque-o na mesma pasta do index.html.':'Carregando a Bíblia…')+'</div></div>';return}
  if(view.n==='bible'){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<input type="search" id="bq" placeholder="Buscar livro ou palavra" value="'+esc(q)+'" oninput="q=this.value;bSearch()"><div id="bres"></div><p style="color:var(--muted);font-size:13px;margin:22px 0 0">As Escrituras em português são da JFAAL, Copyright © Marcos Cristiano Alves Ferreira. Setembro de 2024. Licença Creative Commons Atribuição 3.0 Brasil (creativecommons.org/licenses/by/3.0/br). Formato adaptado para este app.</p></div>';bSearch();return}
- if(view.n==='chapters'){h+=back('openBible()',BN[b])+'<p style="color:var(--muted);margin:6px 0 0">Escolha o capítulo e, se quiser, o versículo</p><input type="number" inputmode="numeric" id="vq" min="1" placeholder="Versículo (opcional)" style="margin-top:10px"><div class="grid">';for(var i=0;i<BIBLE[b].chapters.length;i++)h+='<button onclick="openRead('+b+','+i+',vNum())">'+(i+1)+'</button>';a.innerHTML=h+'</div></div>';return}
+ if(view.n==='chapters'){h+=back('openBible()',BN[b])+'<p style="color:var(--muted);margin:6px 0 0">Escolha o capítulo</p><div class="grid">';for(var i=0;i<BIBLE[b].chapters.length;i++)h+='<button onclick="openVerses('+b+','+i+')">'+(i+1)+'</button>';a.innerHTML=h+'</div></div>';return}
+ if(view.n==='verses'){var nv=BIBLE[b].chapters[c].length;h+=back('openChap('+b+')',BN[b]+' '+(c+1))+'<p style="color:var(--muted);margin:6px 0 0">Escolha o versículo</p><button class="btn" style="margin-top:12px" onclick="openRead('+b+','+c+')">Ler o capítulo inteiro</button><div class="grid">';for(var j=1;j<=nv;j++)h+='<button onclick="openRead('+b+','+c+','+j+')">'+j+'</button>';a.innerHTML=h+'</div></div>';return}
  var vs=BIBLE[b].chapters[c],nb=b,nc=c+1,pb=b,pc=c-1;
  if(nc>=BIBLE[b].chapters.length){nb=b+1;nc=0}
  if(pc<0){pb=b-1;pc=pb>=0?BIBLE[pb].chapters.length-1:0}
@@ -189,7 +191,7 @@ function insClip(){var el=lastF&&document.getElementById(lastF);if(!el||typeof e
 (function(){try{marks=JSON.parse(localStorage.getItem(MK)||'{}')||{};clip=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}})();
 document.addEventListener('focusin',function(e){var i=e.target&&e.target.id;if(i&&i.indexOf('f_')===0)lastF=i});
 load();render();
-if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){})})}
 </script>
 </body>
 </html>
