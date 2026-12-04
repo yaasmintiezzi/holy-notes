@@ -58,6 +58,8 @@ label{display:block;font-weight:600;margin:16px 0 6px;font-size:15px}
 .m0{background:#f6b8cf;color:#1d2144}.m1{background:#a8d0f7;color:#1d2144}.m2{background:#f7e27a;color:#1d2144}.m3{background:#f7bb82;color:#1d2144}.m4{background:#a9dfa4;color:#1d2144}.m0 sup,.m1 sup,.m2 sup,.m3 sup,.m4 sup{color:#4a4f78}
 .abar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;z-index:5}
 .dot{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer}.abar .cp{background:var(--bib);color:#fff;border:0;border-radius:20px;padding:10px 18px;font:600 15px Figtree,sans-serif;cursor:pointer}
+select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0 12px}
+@keyframes fl{0%,65%{box-shadow:0 0 0 4px var(--bib)}100%{box-shadow:0 0 0 4px transparent}}.v.hit{animation:fl 2.6s ease-out}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--night);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px}
 </style>
 </head>
@@ -147,23 +149,26 @@ function conv(d){var bs=Array.isArray(d)?d:(d&&d.books)||null;if(!bs)return null
 function openBible(){view={n:'bible'};q='';render();window.scrollTo(0,0);if(!BIBLE&&!BERR)loadBible()}
 function loadBible(){fetch('biblia.json').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t.charCodeAt(0)===65279)t=t.slice(1);var b=conv(JSON.parse(t));if(!b||b.length<66)throw 0;BIBLE=b;IDX=null;render()}).catch(function(){BERR='1';render()})}
 function openChap(i){view={n:'chapters',b:i};q='';render();window.scrollTo(0,0)}
-function openRead(b,c){view={n:'reader',b:b,c:c};sel=[];render();window.scrollTo(0,0)}
+function vNum(){var e=document.getElementById('vq');return e&&e.value?parseInt(e.value,10)||0:0}
+function flash(n){var t=document.getElementById('v'+n);if(!t)return false;t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit');return true}
+function openRead(b,c,v){view={n:'reader',b:b,c:c};sel=[];render();if(v>0&&flash(v))return;window.scrollTo(0,0);if(v>0)toast('Esse capítulo não tem o versículo '+v)}
+function jumpV(n){if(n)flash(n);var s=document.getElementById('vsel');if(s)s.value=''}
 function rBible(a){var h='<div style="--c:var(--bib)">',b=view.b,c=view.c;
  var back=function(f,t){return '<div class="bar"><button class="back" aria-label="Voltar" onclick="'+f+'">‹</button><h1>'+t+'</h1></div>'};
  if(!BIBLE){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<div class="empty">'+(BERR?'Não encontrei o arquivo biblia.json. Coloque-o na mesma pasta do index.html.':'Carregando a Bíblia…')+'</div></div>';return}
  if(view.n==='bible'){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<input type="search" id="bq" placeholder="Buscar livro ou palavra" value="'+esc(q)+'" oninput="q=this.value;bSearch()"><div id="bres"></div><p style="color:var(--muted);font-size:13px;margin:22px 0 0">As Escrituras em português são da JFAAL, Copyright © Marcos Cristiano Alves Ferreira. Setembro de 2024. Licença Creative Commons Atribuição 3.0 Brasil (creativecommons.org/licenses/by/3.0/br). Formato adaptado para este app.</p></div>';bSearch();return}
- if(view.n==='chapters'){h+=back('openBible()',BN[b])+'<p style="color:var(--muted);margin:6px 0 0">Escolha o capítulo</p><div class="grid">';for(var i=0;i<BIBLE[b].chapters.length;i++)h+='<button onclick="openRead('+b+','+i+')">'+(i+1)+'</button>';a.innerHTML=h+'</div></div>';return}
+ if(view.n==='chapters'){h+=back('openBible()',BN[b])+'<p style="color:var(--muted);margin:6px 0 0">Escolha o capítulo e, se quiser, o versículo</p><input type="number" inputmode="numeric" id="vq" min="1" placeholder="Versículo (opcional)" style="margin-top:10px"><div class="grid">';for(var i=0;i<BIBLE[b].chapters.length;i++)h+='<button onclick="openRead('+b+','+i+',vNum())">'+(i+1)+'</button>';a.innerHTML=h+'</div></div>';return}
  var vs=BIBLE[b].chapters[c],nb=b,nc=c+1,pb=b,pc=c-1;
  if(nc>=BIBLE[b].chapters.length){nb=b+1;nc=0}
  if(pc<0){pb=b-1;pc=pb>=0?BIBLE[pb].chapters.length-1:0}
- h+=back('openChap('+b+')',BN[b]+' '+(c+1));
+ h+=back('openChap('+b+')',BN[b]+' '+(c+1));h+='<select id="vsel" onchange="jumpV(this.value)"><option value="">Ir para o versículo…</option>';for(var n=1;n<=vs.length;n++)h+='<option value="'+n+'">Versículo '+n+'</option>';h+='</select>';
  vs.forEach(function(t,i){var n=i+1,m=marks[b+':'+c+':'+n];h+='<p class="v'+(m!=null?' m'+m:'')+'" id="v'+n+'" onclick="toggleSel('+n+')"><sup>'+n+'</sup>'+esc(t)+'</p>'});
  h+='<div class="tools">'+(pb>=0?'<button class="btn alt" onclick="openRead('+pb+','+pc+')">‹ Anterior</button>':'')+(nb<BIBLE.length?'<button class="btn alt" onclick="openRead('+nb+','+nc+')">Próximo ›</button>':'')+'</div></div><div id="ab"></div>';
  a.innerHTML=h;abar()}
 function bSearch(){var r=document.getElementById('bres');if(!r)return;var nq=norm(q).trim(),h='';
  BN.forEach(function(n,i){if(!BIBLE[i])return;if(nq&&norm(n).indexOf(nq)<0)return;if(!nq&&(i===0||i===39))h+='<h2 class="t" style="font-size:18px">'+(i?'Novo':'Antigo')+' Testamento</h2>';h+='<button class="row" onclick="openChap('+i+')">'+n+'</button>'});
  if(nq.length>=3){if(!IDX){IDX=[];BIBLE.forEach(function(bk,i){bk.chapters.forEach(function(ch,j){ch.forEach(function(t,k){IDX.push([i,j,k,norm(t)])})})})}
-  var cnt=0,vh='';for(var x=0;x<IDX.length&&cnt<40;x++){if(IDX[x][3].indexOf(nq)>-1){cnt++;var e=IDX[x];vh+='<button class="row" onclick="openRead('+e[0]+','+e[1]+')"><b style="color:var(--bib)">'+BN[e[0]]+' '+(e[1]+1)+':'+(e[2]+1)+'</b><br><span style="font-size:14px;color:var(--muted)">'+esc(BIBLE[e[0]].chapters[e[1]][e[2]])+'</span></button>'}}
+  var cnt=0,vh='';for(var x=0;x<IDX.length&&cnt<40;x++){if(IDX[x][3].indexOf(nq)>-1){cnt++;var e=IDX[x];vh+='<button class="row" onclick="openRead('+e[0]+','+e[1]+','+(e[2]+1)+')"><b style="color:var(--bib)">'+BN[e[0]]+' '+(e[1]+1)+':'+(e[2]+1)+'</b><br><span style="font-size:14px;color:var(--muted)">'+esc(BIBLE[e[0]].chapters[e[1]][e[2]])+'</span></button>'}}
   if(vh)h+='<h2 class="t" style="font-size:18px">Versículos'+(cnt>=40?' (primeiros 40)':'')+'</h2>'+vh}
  r.innerHTML=h||'<div class="empty">Nada encontrado.</div>'}
 function abar(){var e=document.getElementById('ab');if(!e)return;if(!sel.length){e.innerHTML='';return}
