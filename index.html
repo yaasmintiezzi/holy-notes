@@ -92,13 +92,13 @@ function render(){
  if(view.n==='bible'||view.n==='chapters'||view.n==='verses'||view.n==='reader'){rBible(a);return}
  if(view.n==='home'){
   h='<div class="hero"><h1>Holy Notes</h1><p>Guarde o que Deus falou com você.</p></div>';
-  for(var k in TYPES){h+='<button class="sec" style="--c:'+TYPES[k].c+'" onclick="go(\'list\',\''+k+'\')"><span class="ic">'+TYPES[k].ic+'</span><span><b>'+TYPES[k].label+'</b><small>'+TYPES[k].desc+'</small></span><span class="n">'+db[k].length+'</span></button>'}
-  h+='<button class="sec" style="--c:var(--bib)" onclick="openBible()"><span class="ic">✝️</span><span><b>Bíblia</b><small>Leia, marque e copie versículos</small></span></button>';var all=[];for(var k2 in db)db[k2].forEach(function(r){all.push([k2,r])});
+  h+='<button class="sec" style="--c:var(--bib)" onclick="openBible()"><span class="ic">✝️</span><span><b>Bíblia</b><small>Leia, marque e copie versículos</small></span></button>';for(var oi=0,ORD=['devocional','celula','culto','discipulado','oracao'];oi<ORD.length;oi++){var k=ORD[oi];h+='<button class="sec" style="--c:'+TYPES[k].c+'" onclick="go(\'list\',\''+k+'\')"><span class="ic">'+TYPES[k].ic+'</span><span><b>'+TYPES[k].label+'</b><small>'+TYPES[k].desc+'</small></span><span class="n">'+db[k].length+'</span></button>'}
+  var all=[];for(var k2 in db)db[k2].forEach(function(r){all.push([k2,r])});
   all.sort(function(x,y){return (y[1].data||'').localeCompare(x[1].data||'')||y[1].id-x[1].id});
   h+='<h2 class="t">Últimos registros</h2>';
   if(!all.length)h+='<div class="empty">Nada por aqui ainda. Escolha uma seção e crie seu primeiro registro.</div>';
   all.slice(0,4).forEach(function(p){h+=card(p[0],p[1])});
-  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)"><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:26px">Holy Notes · versão 6</p>';
+  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)"><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:26px">Holy Notes · versão 7</p>';
  }else if(view.n==='list'){
   var rs=sorted(view.t).filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q.toLowerCase())>-1});
   h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'home\')">‹</button><h1>'+T.label+'</h1></div>';
