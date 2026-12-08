@@ -74,7 +74,7 @@ var TYPES={
  discipulado:{label:'Palavra do discipulado',desc:'O que você recebeu e vai aplicar',ic:'🤝',c:'var(--dis)',title:function(r){return r.tema||'Discipulado'},sub:'desenvolvimento',
   fields:[['data','Data','date'],['tema','Tema','text'],['responsavel','Responsável por aplicar a palavra','text'],['desenvolvimento','Desenvolvimento da palavra','area'],['aplicacao','Observações','area']]},
  culto:{label:'Palavra do culto',desc:'Suas anotações da pregação',ic:'🕊️',c:'var(--cul)',title:function(r){return r.texto||r.pregador||'Culto'},sub:'anotacoes',
-  fields:[['data','Data','date'],['pregador','Pregador','text'],['texto','Texto bíblico','text'],['anotacoes','Anotações da pregação','area'],['levar','O que vou levar para a vida','area']]},
+  fields:[['data','Data','date'],['pregador','Pregador','text'],['texto','Texto bíblico','text'],['anotacoes','Anotações da pregação','area']]},
  oracao:{label:'Oração',desc:'Registre suas orações',ic:'🙏',c:'var(--ora)',title:function(r){return 'Oração'},sub:'pedido',
   fields:[['data','Data','date'],['pedido','Pedido ou oração específica','area']]}
 };
@@ -98,7 +98,7 @@ function render(){
   h+='<h2 class="t">Últimos registros</h2>';
   if(!all.length)h+='<div class="empty">Nada por aqui ainda. Escolha uma seção e crie seu primeiro registro.</div>';
   all.slice(0,4).forEach(function(p){h+=card(p[0],p[1])});
-  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)"><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:26px">Holy Notes · versão 8</p>';
+  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)"><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:26px">Holy Notes · versão 9</p>';
  }else if(view.n==='list'){
   var rs=sorted(view.t).filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q.toLowerCase())>-1});
   h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'home\')">‹</button><h1>'+T.label+'</h1></div>';
