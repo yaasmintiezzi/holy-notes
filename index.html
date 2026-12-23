@@ -60,6 +60,8 @@ label{display:block;font-weight:600;margin:16px 0 6px;font-size:15px}
 .dot{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer}.abar .cp{background:var(--bib);color:#fff;border:0;border-radius:20px;padding:10px 18px;font:600 15px Figtree,sans-serif;cursor:pointer}
 select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0 12px}
 @keyframes fl{0%,65%{box-shadow:0 0 0 4px var(--bib)}100%{box-shadow:0 0 0 4px transparent}}.v.hit{animation:fl 2.6s ease-out}
+.stk{position:sticky;top:env(safe-area-inset-top,0px);z-index:7;background:var(--bg);margin:0 -18px;padding:0 18px 8px;border-bottom:1px solid var(--line)}.stk select{margin:6px 0 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:8}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--night);color:#fff;padding:10px 18px;border-radius:20px;font-size:14px}
 </style>
 </head>
@@ -98,7 +100,7 @@ function render(){
   h+='<h2 class="t">Últimos registros</h2>';
   if(!all.length)h+='<div class="empty">Nada por aqui ainda. Escolha uma seção e crie seu primeiro registro.</div>';
   all.slice(0,4).forEach(function(p){h+=card(p[0],p[1])});
-  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)"><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:26px">Holy Notes · versão 9</p>';
+  h+='<div class="tools"><button class="btn alt" onclick="backup()">Salvar backup</button><button class="btn alt" onclick="document.getElementById(\'imp\').click()">Restaurar backup</button></div><input id="imp" type="file" accept=".json" hidden onchange="restore(this)"><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:26px">Holy Notes · versão 11</p>';
  }else if(view.n==='list'){
   var rs=sorted(view.t).filter(function(r){return !q||JSON.stringify(r).toLowerCase().indexOf(q.toLowerCase())>-1});
   h='<div style="--c:'+T.c+'"><div class="bar"><button class="back" aria-label="Voltar" onclick="go(\'home\')">‹</button><h1>'+T.label+'</h1></div>';
@@ -156,13 +158,14 @@ function conv(d){var bs=Array.isArray(d)?d:(d&&d.books)||null;if(!bs)return null
 function openBible(){view={n:'bible'};q='';render();window.scrollTo(0,0);if(!BIBLE&&!BERR)loadBible()}
 function loadBible(){fetch('biblia.json').then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(t.charCodeAt(0)===65279)t=t.slice(1);var b=conv(JSON.parse(t));if(!b||b.length<66)throw 0;BIBLE=b;IDX=null;render()}).catch(function(){BERR='1';render()})}
 function openChap(i){view={n:'chapters',b:i};q='';render();window.scrollTo(0,0)}
+function fbtn(f){return '<button class="fback" id="fbk" onclick="'+f+'">‹ Voltar</button>'}
 function openVerses(b,c){view={n:'verses',b:b,c:c};q='';render();window.scrollTo(0,0)}
 function vNum(){var e=document.getElementById('vq');return e&&e.value?parseInt(e.value,10)||0:0}
 function flash(n){var t=document.getElementById('v'+n);if(!t)return false;t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit');return true}
 function openRead(b,c,v){view={n:'reader',b:b,c:c};sel=[];render();if(v>0&&flash(v))return;window.scrollTo(0,0);if(v>0)toast('Esse capítulo não tem o versículo '+v)}
 function jumpV(n){if(n)flash(n);var s=document.getElementById('vsel');if(s)s.value=''}
 function rBible(a){var h='<div style="--c:var(--bib)">',b=view.b,c=view.c;
- var back=function(f,t){return '<div class="bar"><button class="back" aria-label="Voltar" onclick="'+f+'">‹</button><h1>'+t+'</h1></div>'};
+ var back=function(f,t,x){return '<div class="stk"><div class="bar"><button class="back" aria-label="Voltar" onclick="'+f+'">‹</button><h1>'+t+'</h1></div>'+(x||'')+'</div>'};
  if(!BIBLE){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<div class="empty">'+(BERR?'Não encontrei o arquivo biblia.json. Coloque-o na mesma pasta do index.html.':'Carregando a Bíblia…')+'</div></div>';return}
  if(view.n==='bible'){a.innerHTML=h+back('go(\'home\')','Bíblia')+'<input type="search" id="bq" placeholder="Buscar livro ou palavra" value="'+esc(q)+'" oninput="q=this.value;bSearch()"><div id="bres"></div><p style="color:var(--muted);font-size:13px;margin:22px 0 0">As Escrituras em português são da JFAAL, Copyright © Marcos Cristiano Alves Ferreira. Setembro de 2024. Licença Creative Commons Atribuição 3.0 Brasil (creativecommons.org/licenses/by/3.0/br). Formato adaptado para este app.</p></div>';bSearch();return}
  if(view.n==='chapters'){h+=back('openBible()',BN[b])+'<p style="color:var(--muted);margin:6px 0 0">Escolha o capítulo</p><div class="grid">';for(var i=0;i<BIBLE[b].chapters.length;i++)h+='<button onclick="openVerses('+b+','+i+')">'+(i+1)+'</button>';a.innerHTML=h+'</div></div>';return}
@@ -170,7 +173,7 @@ function rBible(a){var h='<div style="--c:var(--bib)">',b=view.b,c=view.c;
  var vs=BIBLE[b].chapters[c],nb=b,nc=c+1,pb=b,pc=c-1;
  if(nc>=BIBLE[b].chapters.length){nb=b+1;nc=0}
  if(pc<0){pb=b-1;pc=pb>=0?BIBLE[pb].chapters.length-1:0}
- h+=back('openChap('+b+')',BN[b]+' '+(c+1));h+='<select id="vsel" onchange="jumpV(this.value)"><option value="">Ir para o versículo…</option>';for(var n=1;n<=vs.length;n++)h+='<option value="'+n+'">Versículo '+n+'</option>';h+='</select>';
+ var so='<select id="vsel" onchange="jumpV(this.value)"><option value="">Ir para o versículo…</option>';for(var n=1;n<=vs.length;n++)so+='<option value="'+n+'">Versículo '+n+'</option>';so+='</select>';h+=back('openVerses('+b+','+c+')',BN[b]+' '+(c+1),so);
  vs.forEach(function(t,i){var n=i+1,m=marks[b+':'+c+':'+n];h+='<p class="v'+(m!=null?' m'+m:'')+'" id="v'+n+'" onclick="toggleSel('+n+')"><sup>'+n+'</sup>'+esc(t)+'</p>'});
  h+='<div class="tools">'+(pb>=0?'<button class="btn alt" onclick="openRead('+pb+','+pc+')">‹ Anterior</button>':'')+(nb<BIBLE.length?'<button class="btn alt" onclick="openRead('+nb+','+nc+')">Próximo ›</button>':'')+'</div></div><div id="ab"></div>';
  a.innerHTML=h;abar()}
